@@ -150,10 +150,6 @@ qed.
 
 (** -------------------------------------------------------------------------------------------- **)
 
-lemma truncate_1_and_63 :
-    truncateu8 (W256.one `&` W256.of_int(63)) = W8.one
-        by rewrite (: 63 = 2 ^ 6 - 1) 1:/# and_mod //=.
-
 lemma and_1_mod_2 (x : W64.t):
     x `&` W64.one <> W64.zero <=> to_uint x %% 2 = 1.
 proof.

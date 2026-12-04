@@ -40,8 +40,6 @@ qed.
 
 hint simplify simplify_pow. 
 
-lemma log2_16 : log2 16%r = 4%r by rewrite (: 16%r = 2%r ^ 4%r) // /log2 logK /#.
-
 (** -------------------------------------------------------------------------------------------- **)
 
 lemma base_w_results_64 ( _in_ : W8.t Array32.t) :

@@ -72,15 +72,6 @@ move => ?.
 rewrite /toByte size_rev size_mkseq /#.
 qed.
 
-lemma size_toByte_64 (x : W64.t) (i : int) : 
-    0 <= i => 
-    size (toByte_64 x i) = i.
-proof.
-move => ?.
-rewrite /toByte_64.
-rewrite size_rev size_mkseq /#.
-qed.
-
 (* TMP: MOVE THIS TO THE RIGHT PLACE LATER *)
 op BitsToBytes (bits : bool list) : W8.t list = map W8.bits2w (chunk W8.size bits).
 

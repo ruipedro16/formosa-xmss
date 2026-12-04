@@ -340,12 +340,6 @@ move => i?.
 by rewrite !get_to_uint (: 0 <= i < 32) 1:/# (: 0 <= i < 64) 1:/# /= to_uint_zeroextu64.
 qed.
 
-lemma shl_zero (w0 : W32.t) : w0 `<<` W8.zero = w0.
-proof.
-rewrite /(`<<`) /(`<<<`) wordP => ??.
-by rewrite initiE.
-qed.
-
 lemma nth_EncodeIdx (idx : W32.t) (i : int):
     0 <= to_uint idx < 2 ^ XMSS_FULL_HEIGHT =>
     0 <= i < XMSS_INDEX_BYTES =>

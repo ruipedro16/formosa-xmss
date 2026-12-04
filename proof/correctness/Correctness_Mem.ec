@@ -1031,75 +1031,6 @@ lemma xor_eq (w0 w1 : W8.t) :
 (******************               MEMSET                          *************)
 (******************************************************************************)
 
-lemma memset_4_post (input : W8.t Array3.t, v : W8.t) :
-    hoare [M(Syscall).memset_idx_bytes____memset_u8 : arg=(input, v) ==> 
-     (forall (k : int), 0 <= k < 3 => (res.[k] = v))].
-proof.
-proc.
-while (
-  0 <= to_uint i <= 3 /\ 
-  value = v /\
-  (forall (k : int), 0 <= k < to_uint i => (a.[k] = value))
-); auto => /> *.
-- do split; 1,2: by smt(@W64). 
-  move => ???. 
-  rewrite get_setE #smt:(@W64).
-- split => [/# |]. 
-  move => ?i0???.   
-  (have ->: to_uint i0 = 3 by smt(@W64 pow2_64)) => /#. 
-qed.
-
-lemma p_memset_4_post (input : W8.t Array3.t, v : W8.t) :
-    phoare [M(Syscall).memset_idx_bytes____memset_u8 : arg=(input, v) ==> 
-     (forall (k : int), 0 <= k < 3 => (res.[k] = v))] = 1%r.
-proof.
-by conseq memset_4_ll (memset_4_post input v); auto => />.
-qed.
-
-lemma memset_128_post (input : W8.t Array128.t, v : W8.t) :
-    hoare [M(Syscall).memset_i____memset_u8 : arg=(input, v) ==> 
-     (forall (k : int), 0 <= k < 128 => (res.[k] = v))].
-proof.
-proc.
-while (
-  0 <= to_uint i <= 128 /\ 
-  value = v /\
-  (forall (k : int), 0 <= k < to_uint i => (a.[k] = value))
-); auto => /> *.
-- do split ; 1,2: by smt(@W64). 
-  move => ???. 
-  rewrite get_setE #smt:(@W64).
-- split => [/# |]. 
-  move => ?i0???.   
-  (have ->: to_uint i0 = 128 by smt(@W64 pow2_64)) => /#.
-qed.
-
-lemma p_memset_128_post (input : W8.t Array128.t, v : W8.t) :
-    phoare [M(Syscall).memset_i____memset_u8 : arg=(input, v) ==> 
-     (forall (k : int), 0 <= k < 128 => (res.[k] = v))] = 1%r.
-proof.
-conseq memset_128_ll (memset_128_post input v); auto => />.
-qed.
-
-lemma memset_zero_post :
-    hoare [M(Syscall).__memset_zero_u8 : true ==> forall (k : int), 0 <= k < 3 => (res.[k] = W8.zero)].
-proof.
-proc.
-do 2! (rcondf 1 => //).
-while (
-  0 <= to_uint i <= 3 /\   
-  (forall (k : int), 0 <= k < to_uint i => (a.[k] = W8.zero))
-); (auto => /> &hr; rewrite ?ultE ?to_uintD /= => *; split => [/# |??]); rewrite ?get_setE ?ultE /#.
-qed.
-
-lemma p_memset_zero_post :
-    phoare[M(Syscall).__memset_zero_u8 : true ==> 
-      forall (k : int), 0 <= k < 3 => (res.[k] = W8.zero)] = 1%r.
-proof.
-conseq memset_zero_ll memset_zero_post.
-auto => />.
-qed.
-
 lemma _memset_nseq : 
     hoare [
       M(Syscall).__memset_zero_u8 :
@@ -1131,39 +1062,6 @@ lemma memset_nseq :
     phoare [ M(Syscall).__memset_zero_u8 : true ==>
        to_list res = nseq 3 W8.zero] = 1%r
           by conseq memset_zero_ll _memset_nseq; auto.
-
-lemma memset_ptr_post (ptr : W64.t, len : W64.t, v : W8.t) :
-    hoare [M(Syscall).__memset_u8_ptr : 
-      0 <= to_uint len < W64.modulus /\
-      0 <= to_uint ptr /\ to_uint ptr + to_uint len < W64.modulus /\ 
-      arg=(ptr, len, v) ==>
-        forall (k:int), 0 <= k < to_uint len => (loadW8 Glob.mem (W64.to_uint (ptr  + (W64.of_int k)))) = v].
-proof.
-proc => /=.
-while (
-  #pre /\
-  0 <= to_uint i <= to_uint inlen /\
-  (forall (k : int), 0 <= k < to_uint i => loadW8 Glob.mem ((W64.to_uint _ptr) + k) = v )
-); last first.
-    + auto => /> &hr H0 H1 H2 H3.
-      split => [/# |].
-      move => mem j.
-      rewrite ultE => H4 H5 H6.
-      have ->: j = len by smt(@W64 pow2_64).
-      move => H7 k??.
-      rewrite /loadW8 to_uintD_small of_uintK /#. 
-    + auto => /> &hr H0 H1 H2 H3 H4 H5 H6.
-      rewrite ultE => H7.
-      do split; 1,2: by rewrite to_uintD /#.
-      rewrite to_uintD_small 1:/# => k??.
-      rewrite /loadW8 /storeW8 get_setE. 
-      case (k = to_uint i{hr}) => [-> |?].
-        - rewrite ifT // to_uintD /#.
-        - rewrite ifF; [rewrite to_uintD /# |].
-          rewrite /loadW8 in H6.
-          apply H6.
-          smt(@W64 pow2_64).
-qed.
 
 (******************************************************************************)
 (******************               MEMCPY                          *************)
@@ -1329,60 +1227,6 @@ while (
       smt(@Array32). 
 qed.
 
-lemma memcpy_offset_1 (_offset_ : W64.t, _in_ : W8.t Array32.t) :
-    phoare [
-      M(Syscall).__memcpy_u8u8_offset : 
-      arg.`2=_offset_ /\ 
-      arg.`3=_in_ /\  
-      0 <= to_uint _offset_ < (2144 - 32)
-      ==>
-      (forall (k : int), 0 <= k < 32 => (res.[to_uint _offset_ + k] = _in_.[k]))
-    ] = 1%r.
-proof.
-
-conseq (: _ ==> sub res (to_uint _offset_) 32 = sub _in_ 0 32).
-  + auto => /> &hr H0 H1 result.
-    split => H.
-        * apply (eq_from_nth witness); rewrite !size_sub // => j?.
-          rewrite !nth_sub // /#.
-        * move => k??.
-          have ->: in_0{hr}.[k] = nth witness (sub in_0{hr} 0 32) k by rewrite nth_sub.
-          by rewrite -H nth_sub.
-
-proc => /=.
-
-while (
-  #{/~offset = _offset_}pre /\
-  0 <= to_uint i <= 32 /\
-  offset = _offset_ + i /\
-  sub out (to_uint _offset_) (to_uint i) = sub _in_ 0 (to_uint i)  
-)
-(32 - to_uint i); last first.
-    + auto => /> &hr H0 H1. 
-      do split.
-         - apply (eq_from_nth witness); first by rewrite !size_sub.
-           rewrite size_sub // /#.
-         - move => i0 out0.
-           split; rewrite ultE of_uintK /= => H2 H3 H4; first by smt().
-           have ->: to_uint i0 = 32 by smt().
-           by move => ->.
-    + auto => /> &hr H0 H1 H2 H3 H4.
-      rewrite ultE of_uintK /= => H5.
-      do split. 
-          - rewrite to_uintD /#.
-          - rewrite to_uintD /#.
-          - by ring.
-          - apply (eq_from_nth witness); first by rewrite !size_sub to_uintD /#.
-            rewrite size_sub to_uintD 1:/# /= => j?.
-            rewrite !nth_sub //= get_setE //; [rewrite to_uintD /# |].
-            case (j = to_uint i{hr}) => [-> |?].
-                - by rewrite ifT // to_uintD /#.
-                - rewrite ifF; first rewrite to_uintD /#.
-                  have ->: _in_.[j] = nth witness (sub _in_ 0 (to_uint i{hr})) j by rewrite nth_sub // /#. 
-                  rewrite -H4 nth_sub /#.
-          - rewrite to_uintD /#.
-qed.
-
 (** ----------------- nbytes copy ------------------ **)
 
 lemma nbytes_copy_64_32 (o : W8.t Array64.t, _in : W8.t Array32.t)  : 
@@ -1505,49 +1349,4 @@ lemma nbytes_copy_131_32_p (o : W8.t Array131.t, _in : W8.t Array32.t)  :
         by conseq nbytes_copy_131_32_ll (nbytes_copy_131_32 o _in).
  
  (* ================================================================================= *)
-
-lemma memcpy_u8u8_2_64_352_post (o : W8.t Array64.t) (_in : W8.t Array352.t) (off : W64.t):
-    phoare [
-       M(Syscall).memcpy_u8u8_2_treehash____memcpy_u8u8_2 :
-       arg = (o, _in, off, W64.of_int 64) /\
-       0 <= to_uint off < 353 - 64      
-       ==>
-       to_list res.`1 = sub _in (to_uint off) 64
-       ] = 1%r.
-proof.
-proc => /=.
-conseq (: _ ==>
-  forall (k : int), 0 <= k < 64 => out.[k] = _in.[to_uint off + k]
-).
-- auto => /> ?? out0; split => [H k?? | H].
-    + have ->: out0.[k] = nth witness (to_list out0) k by rewrite get_to_list.
-      by rewrite H nth_sub.
-    + apply (eq_from_nth witness); first by rewrite size_to_list size_sub.  
-      rewrite size_to_list => j?.
-      by rewrite get_to_list H // nth_sub.
-
-while (
-  in_0 = _in /\ 
-  in_offset = off + i /\
-  bytes = (of_int 64)%W64 /\
-  0 <= to_uint i <= 64 /\
-  0 <= to_uint off < 289 /\
-  forall (k : int), 0 <= k && k < to_uint i => out.[k] = _in.[to_uint off + k]
-)
-(64 - to_uint i); last first.     
-
-- auto => /> ??.
-  split => [/# |].
-  move => i0 out0.
-  split; by rewrite ultE /#.
-
-- auto => /> &hr H0 H1 H2 H3 H4.
-  rewrite ultE to_uintD_small 1:/# of_uintK /= => H5.
-  do split; 2,3,5: by smt().
-  * ring.
-  * move => k??.
-    rewrite get_setE 1:/#.
-    case (k = to_uint i{hr}) => [-> | /#].
-    by congr; rewrite to_uintD_small //#.
-qed.
 

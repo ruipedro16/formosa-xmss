@@ -42,23 +42,11 @@ qed.
 pred even (x : W32.t) = to_uint x %% 2 = 0.
 pred odd (x : W32.t) = !even x.
 
-lemma even_div :
-    forall (w : W32.t), even w => to_uint (w `>>` W8.one) = to_uint w %/ 2.
-proof.
-move => *; by rewrite to_uint_shr.
-qed.
-
 lemma odd_div :
     forall (w :W32.t), odd w => to_uint (w `>>` W8.one) = (to_uint w - 1) %/ 2.
 proof.
 move => ??.
 rewrite to_uint_shr //= /#.
-qed.
-
-lemma foo (x : W32.t) :
-    to_uint (x `>>` W8.one) = floor ((to_uint x)%r / 2%r).
-proof.
-by case: (even x) => [Heven | Hodd]; [rewrite even_div // | rewrite odd_div //]; smt(@Real).
 qed.
 
 lemma foo_i (x : W32.t) (shift_amount : W8.t):
