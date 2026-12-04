@@ -1,3 +1,0 @@
-from XMSS require "params/params-xmss-sha2_10_256.jinc"
-
-require "./test_xmss.jazz"
